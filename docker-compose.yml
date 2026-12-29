@@ -1,0 +1,17 @@
+services:
+  subradar:
+    build: .
+    container_name: subradar-alerts
+    ports:
+      - "7001:7001"
+    env_file:
+      - .env
+    environment:
+      - PORT=7001
+      - SQLITE_PATH=/data/subradar.db
+    volumes:
+      - subradar_data:/data
+    restart: unless-stopped
+
+volumes:
+  subradar_data:

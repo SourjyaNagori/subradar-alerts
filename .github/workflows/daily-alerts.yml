@@ -1,0 +1,26 @@
+name: Daily Renewal Alert Dispatch
+
+on:
+  schedule:
+    # 03:30 UTC = 09:00 AM IST every day
+    - cron: "30 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  dispatch-alerts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify required secrets are configured
+        run: |
+          if [ -z "${{ secrets.APP_URL }}" ] || [ -z "${{ secrets.CRON_SECRET }}" ]; then
+            echo "Set APP_URL and CRON_SECRET in GitHub Repository Secrets first."
+            exit 1
+          fi
+
+      - name: Wake server and trigger reminder dispatch
+        run: |
+          curl --fail --show-error --silent \
+            --retry 4 --retry-delay 15 --retry-all-errors --max-time 60 \
+            -X POST "${{ secrets.APP_URL }}/api/cron/dispatch" \
+            -H "X-Cron-Secret: ${{ secrets.CRON_SECRET }}"
+          echo ""
