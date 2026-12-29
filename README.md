@@ -2,8 +2,10 @@
 
 Recurring OTT plans, broadband bills, and UPI AutoPay mandates are easy to forget until the renewal debit hits your account. **SubRadar Alerts** tracks all recurring subscriptions in one dashboard, normalizes monthly and yearly spend, and sends automatic **10-day advance warnings** (plus an optional 2-day final nudge) over **Email**, **Telegram**, or both.
 
-- **Live Demo:** _Add your Render URL here after deployment_
+- **Live Demo:** https://subradar-alerts.onrender.com
 - **Interactive API Docs:** `/docs` (FastAPI Swagger UI)
+
+![SubRadar Alerts Dashboard](docs/dashboard-preview.png)
 
 ---
 
