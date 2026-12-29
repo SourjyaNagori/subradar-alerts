@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SubRadar Alerts — OTT & Subscription Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-indigo-600 text-white font-bold flex items-center justify-center shadow-sm">
+          SR
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight text-slate-900">SubRadar Alerts</h1>
+          <p class="text-xs text-slate-500">10-Day Advance Renewal Radar for OTT, Utilities &amp; AutoPay</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span class="hidden sm:inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+          DB: <strong class="uppercase">{{ db_engine }}</strong>
+        </span>
+        <a href="/docs" target="_blank" class="text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 transition">
+          API Docs
+        </a>
+        <button id="btnRunCheck" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-500 text-white hover:bg-amber-600 transition shadow-sm">
+          Run Reminder Check
+        </button>
+        <button id="btnOpenAdd" class="text-xs font-semibold px-3.5 py-1.5 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-sm">
+          + Add Plan
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Toast / Status Banner -->
+    <div id="toast" class="hidden rounded-xl px-4 py-3 text-sm font-medium border shadow-sm"></div>
+
+    <!-- Navigation Tabs -->
+    <div class="flex items-center gap-2 border-b border-slate-200">
+      <button data-tab="subscriptions" class="tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600">
+        Subscriptions Dashboard
+      </button>
+      <button data-tab="settings" class="tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800">
+        Alert Settings (Email &amp; Telegram)
+      </button>
+    </div>
+
+    <!-- TAB 1: SUBSCRIPTIONS -->
+    <section id="tab-subscriptions" class="space-y-6">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Monthly Burn</p>
+          <p id="kpiMonthly" class="mt-1.5 text-2xl font-bold text-slate-900">₹0.00</p>
+          <p class="text-xs text-slate-400 mt-1">Normalized across billing cycles</p>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Yearly Projection</p>
+          <p id="kpiYearly" class="mt-1.5 text-2xl font-bold text-slate-900">₹0.00</p>
+          <p class="text-xs text-slate-400 mt-1">Estimated annual spend</p>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Active Plans</p>
+          <p id="kpiActive" class="mt-1.5 text-2xl font-bold text-slate-900">0</p>
+          <p class="text-xs text-slate-400 mt-1">Tracked subscriptions</p>
+        </div>
+        <div class="bg-amber-50 rounded-xl border border-amber-200 p-4 shadow-sm">
+          <p class="text-xs font-medium text-amber-700 uppercase tracking-wide">Due Within 10 Days</p>
+          <p id="kpiDueSoon" class="mt-1.5 text-2xl font-bold text-amber-800">0</p>
+          <p class="text-xs text-amber-700/80 mt-1">Eligible for advance alerts</p>
+        </div>
+      </div>
+
+      <!-- Filter Bar + Table -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <h2 class="text-sm font-semibold text-slate-800">Your Subscriptions</h2>
+          <div class="flex items-center gap-2">
+            <label for="categoryFilter" class="text-xs text-slate-500">Category:</label>
+            <select id="categoryFilter" class="text-xs rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white text-slate-700">
+              <option value="ALL">All Categories</option>
+              <option value="OTT">OTT</option>
+              <option value="Music">Music</option>
+              <option value="Utility">Utility</option>
+              <option value="Cloud">Cloud</option>
+              <option value="SaaS">SaaS</option>
+              <option value="Fitness">Fitness</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+              <tr>
+                <th class="px-5 py-3 font-semibold">Service</th>
+                <th class="px-5 py-3 font-semibold">Plan Cost</th>
+                <th class="px-5 py-3 font-semibold">Next Renewal</th>
+                <th class="px-5 py-3 font-semibold">Payment</th>
+                <th class="px-5 py-3 font-semibold text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="subsTableBody" class="divide-y divide-slate-100 text-sm">
+              <tr><td colspan="5" class="px-5 py-8 text-center text-slate-400">Loading subscriptions...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: ALERT SETTINGS -->
+    <section id="tab-settings" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <form id="settingsForm" class="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-6">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">Notification Channel Preferences</h2>
+            <p class="text-xs text-slate-500 mt-1">Choose whether you want renewal alerts delivered via Email, Telegram, or both.</p>
+          </div>
+
+          <!-- Email Channel Card -->
+          <div class="rounded-xl border border-slate-200 p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-semibold text-slate-800">Email Alerts</h3>
+                <p class="text-xs text-slate-500">
+                  Mode:
+                  {% if email_live %}
+                    <span class="text-emerald-600 font-medium">Live Provider Configured</span>
+                  {% else %}
+                    <span class="text-amber-600 font-medium">Local Dry-Run (logs to terminal until .env configured)</span>
+                  {% endif %}
+                </p>
+              </div>
+              <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700">
+                <input id="emailEnabled" type="checkbox" class="w-4 h-4 accent-indigo-600 rounded" />
+                Enable Email
+              </label>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="alertEmail" type="email" placeholder="you@example.com" class="flex-1 text-sm rounded-lg border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button type="button" id="btnTestEmail" class="text-xs font-semibold px-3.5 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 transition">
+                Send Test Email
+              </button>
+            </div>
+          </div>
+
+          <!-- Telegram Channel Card -->
+          <div class="rounded-xl border border-slate-200 p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-semibold text-slate-800">Telegram Bot Alerts</h3>
+                <p class="text-xs text-slate-500">
+                  Mode:
+                  {% if telegram_live %}
+                    <span class="text-emerald-600 font-medium">Live Bot Token Configured</span>
+                  {% else %}
+                    <span class="text-amber-600 font-medium">Local Dry-Run (add TELEGRAM_BOT_TOKEN in .env for live)</span>
+                  {% endif %}
+                </p>
+              </div>
+              <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700">
+                <input id="telegramEnabled" type="checkbox" class="w-4 h-4 accent-indigo-600 rounded" />
+                Enable Telegram
+              </label>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="telegramChatId" type="text" placeholder="e.g. 123456789 (your Telegram Chat ID)" class="flex-1 text-sm rounded-lg border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button type="button" id="btnTestTelegram" class="text-xs font-semibold px-3.5 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 transition">
+                Send Test Telegram
+              </button>
+            </div>
+            <p class="text-xs text-slate-500">
+              How to get your Chat ID: open your bot in Telegram, press <strong>Start</strong>, or message <code>@userinfobot</code> to copy your numeric ID.
+            </p>
+          </div>
+
+          <!-- Timing Rules -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="leadDays" class="block text-xs font-semibold text-slate-700 mb-1">Primary Advance Warning (Days)</label>
+              <input id="leadDays" type="number" min="1" max="30" value="10" class="w-full text-sm rounded-lg border border-slate-300 px-3 py-2" />
+              <p class="text-xs text-slate-400 mt-1">Default: 10 days before renewal</p>
+            </div>
+            <div>
+              <label for="finalNudgeDays" class="block text-xs font-semibold text-slate-700 mb-1">Final Nudge (Days, 0 = off)</label>
+              <input id="finalNudgeDays" type="number" min="0" max="15" value="2" class="w-full text-sm rounded-lg border border-slate-300 px-3 py-2" />
+              <p class="text-xs text-slate-400 mt-1">Last-chance reminder before AutoPay debit</p>
+            </div>
+          </div>
+
+          <div class="pt-2 flex justify-end">
+            <button type="submit" class="px-5 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition shadow-sm">
+              Save Alert Settings
+            </button>
+          </div>
+        </form>
+
+        <!-- Side Card: How Dispatch Works -->
+        <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-3 h-fit">
+          <h3 class="text-sm font-semibold text-slate-900">How Automated Alerts Work</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Every morning, the daily scheduler checks active plans whose renewal date matches your advance warning window (default <strong>10 days</strong>) or final nudge (<strong>2 days</strong>).
+          </p>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Every sent reminder is logged in <code>alert_logs</code> with a composite unique key, guaranteeing you never receive duplicate alerts if a scheduled job retries.
+          </p>
+        </div>
+      </div>
+
+      <!-- Recent Delivery Logs -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <h3 class="text-sm font-semibold text-slate-800">Recent Alert Delivery History</h3>
+          <button id="btnRefreshLogs" class="text-xs font-medium text-indigo-600 hover:underline">Refresh</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+              <tr>
+                <th class="px-5 py-3 font-semibold">Subscription</th>
+                <th class="px-5 py-3 font-semibold">Channel</th>
+                <th class="px-5 py-3 font-semibold">Window</th>
+                <th class="px-5 py-3 font-semibold">Status</th>
+                <th class="px-5 py-3 font-semibold">Note</th>
+              </tr>
+            </thead>
+            <tbody id="logsTableBody" class="divide-y divide-slate-100 text-xs">
+              <tr><td colspan="5" class="px-5 py-6 text-center text-slate-400">No alerts dispatched yet. Click "Run Reminder Check" above to test.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ADD SUBSCRIPTION MODAL -->
+  <div id="addModal" class="hidden fixed inset-0 bg-slate-900/50 z-30 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-slate-900">Add Subscription</h2>
+        <button id="btnCloseAdd" class="text-slate-400 hover:text-slate-700 text-lg leading-none">&times;</button>
+      </div>
+      <form id="addSubForm" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Service Name</label>
+          <input name="name" required placeholder="e.g. SonyLIV Premium" class="w-full text-sm rounded-lg border border-slate-300 px-3 py-2" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Category</label>
+            <select name="category" class="w-full text-sm rounded-lg border border-slate-300 px-3 py-2 bg-white">
+              <option>OTT</option>
+              <option>Music</option>
+              <option>Utility</option>
+              <option>Cloud</option>
+              <option>SaaS</option>
+              <option>Fitness</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Billing Cycle</label>
+            <select name="billing_cycle" class="w-full text-sm rounded-lg border border-slate-300 px-3 py-2 bg-white">
+              <option value="monthly">Monthly</option>
+              <option value="quarterly">Quarterly</option>
+              <option value="yearly">Yearly</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Amount (INR)</label>
+            <input name="amount" type="number" step="0.01" min="1" required placeholder="699" class="w-full text-sm rounded-lg border border-slate-300 px-3 py-2" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Next Renewal Date</label>
+            <input name="next_renewal_date" type="date" required class="w-full text-sm rounded-lg border border-slate-300 px-3 py-2" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Method</label>
+          <input name="payment_method" value="UPI AutoPay" class="w-full text-sm rounded-lg border border-slate-300 px-3 py-2" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Notes (optional)</label>
+          <input name="notes" placeholder="e.g. Shared family plan" class="w-full text-sm rounded-lg border border-slate-300 px-3 py-2" />
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" id="btnCancelAdd" class="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100">Cancel</button>
+          <button type="submit" class="px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700">Save Subscription</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
